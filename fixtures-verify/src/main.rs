@@ -202,7 +202,7 @@ impl Keys {
 
 /// Parses the header and reads the recipients it lists and the sender identity
 /// it *claims*, without decrypting: `Unsealer::unseal` consumes the unsealer,
-/// so `pub_id` has to be read from one of its own.
+/// so `claimed_sender` has to be read from one of its own.
 fn inspect(ct: &[u8], mode: &str, vk: &VerifyingKey) -> Result<(Vec<String>, Policy), String> {
     match mode {
         "memory" => {
@@ -210,7 +210,7 @@ fn inspect(ct: &[u8], mode: &str, vk: &VerifyingKey) -> Result<(Vec<String>, Pol
                 .map_err(|e| format!("parse header: {e:?}"))?;
             Ok((
                 unsealer.header.recipients.keys().cloned().collect(),
-                unsealer.pub_id,
+                unsealer.claimed_sender,
             ))
         }
         "stream" => futures::executor::block_on(async {
@@ -220,7 +220,7 @@ fn inspect(ct: &[u8], mode: &str, vk: &VerifyingKey) -> Result<(Vec<String>, Pol
                 .map_err(|e| format!("parse header: {e:?}"))?;
             Ok((
                 unsealer.header.recipients.keys().cloned().collect(),
-                unsealer.pub_id,
+                unsealer.claimed_sender,
             ))
         }),
         other => Err(format!("unknown container mode {other}")),
@@ -313,8 +313,8 @@ fn check_positive(
 /// 1. the good twin still opens, plaintext and sender verified;
 /// 2. the tampered container's header still parses, and lists the same
 ///    recipients as the twin;
-/// 3. `pub_id` — what the container claims before anything is decrypted — is
-///    the swapped-in sender and not the real one;
+/// 3. `claimed_sender` — what the container claims before anything is
+///    decrypted — is the swapped-in sender and not the real one;
 /// 4. only `unseal` fails.
 fn check_tampered(
     dir: &Path,
