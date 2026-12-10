@@ -1,0 +1,69 @@
+# A red nightly files an issue (issue #56).
+#
+# A scheduled run that fails blocks nobody, so nobody reads it: the `e2e`
+# nightly was red ten nights in a row in December 2026, and `version-sweep`
+# for its first three months. This workflow runs after the nightlies, reads the
+# latest scheduled run of each on `main` (src/nightly-report.mjs), and hands
+# what is not green to the fleet's issue filer:
+#
+#   - one issue per red nightly, under the label `nightly`;
+#   - a comment when the set of failing jobs changes, not every night;
+#   - the issue is closed when that nightly is green again.
+#
+# A nightly that stopped running altogether is reported too. Which workflows
+# count as a nightly is NIGHTLIES in the script; its tests hold that list to
+# every workflow here that has a `schedule:` trigger.
+#
+# Its own workflow, not a job inside each nightly: e2e.yml and
+# version-sweep.yml are reusable (`workflow_call`), and a job in them that asks
+# for `issues: write` would stop every caller that does not grant it.
+#
+# The filer writes only on a schedule or a manual run on `main`. Dispatched on
+# another branch it prints what it would file and changes nothing.
+name: nightly-report
+
+on:
+  schedule:
+    - cron: '30 6 * * *' # 06:30 UTC, after e2e (03:00), version-sweep (04:00) and compat-bump (05:00)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly-report
+
+jobs:
+  report:
+    # GitHub-hosted on purpose: the filer needs `gh` and `jq`.
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+
+      # Records the exit code instead of failing, so the filer always runs:
+      # 0 every nightly green, 1 findings, 2 a nightly's runs could not be read.
+      - name: Read the latest scheduled run of each nightly
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          code=0
+          node src/nightly-report.mjs > findings.json || code=$?
+          echo "exit=$code" >> "$GITHUB_OUTPUT"
+
+      # Exits with the checker's code, so a red nightly makes this run red too.
+      - uses: privacybydesign/github-workflows/actions/file-issues@v1
+        with:
+          findings: findings.json
+          label: nightly
+          checker-exit: ${{ steps.check.outputs.exit }}
