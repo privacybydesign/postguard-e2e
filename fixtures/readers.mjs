@@ -134,6 +134,28 @@ export function currentPgJsVersion() {
 }
 
 /**
+ * The policy the header claims, out of what `inspect()` returned.
+ *
+ * `@e4a/pg-js` 3.0.0 renamed the field and changed its shape. Up to 2.x it is
+ * `sender`, whose `raw` is the header's public policy as it came off the
+ * unsealer (`{ ts, con }`). From 3.0.0 it is `claimedSender`, whose `raw`
+ * wraps that policy as `{ public }`, the shape `decrypt()`'s sender has. Both
+ * are read here because the pin in `package.json` follows
+ * `compat/manifest.json`, and moves across that boundary without this file
+ * changing.
+ *
+ * A 3.x result that claims no sender is not looked up under the old name: the
+ * key decides which shape this is, not whether it holds a value.
+ *
+ * @param {object} inspected what `Opened#inspect()` resolved to
+ * @returns {object | null} the claimed policy, or null when the header has none
+ */
+export function claimedPolicy(inspected) {
+  if ('claimedSender' in inspected) return inspected.claimedSender?.raw?.public ?? null;
+  return inspected.sender?.raw ?? null;
+}
+
+/**
  * The version of an installed package, read off disk.
  *
  * Neither published package exports `package.json`, so
@@ -354,12 +376,13 @@ const pgJs = {
   /**
    * `inspect()` before `decrypt()` is the documented consumer pattern (show the
    * recipient list, then decrypt for one of them) and it is the SDK call that
-   * reads the multi-recipient header on its own. Its `sender` is the identity
-   * the header *claims*, which is the pre-decrypt reading a UI would show.
+   * reads the multi-recipient header on its own. Its `claimedSender` (`sender`
+   * up to 2.x) is the identity the header *claims*, which is the pre-decrypt
+   * reading a UI would show.
    */
   async inspect({ PostGuard, pkg }, { set, container }) {
-    const { recipients, sender } = await openLazily(PostGuard, pkg, set, container).inspect();
-    return { recipients, identity: sender?.raw ?? null };
+    const inspected = await openLazily(PostGuard, pkg, set, container).inspect();
+    return { recipients: inspected.recipients, identity: claimedPolicy(inspected) };
   },
 
   async open({ PostGuard, pkg }, { set, container }) {
