@@ -69,6 +69,7 @@ describe('the committed corpus', () => {
       'fixtures/gen-0-6-4/Cargo.toml',
       'fixtures/gen-0-6-4/Cargo.lock',
       'fixtures/corpus.test.mjs',
+      'fixtures/readers.test.mjs',
       'fixtures/verify.test.mjs',
     ]) {
       assert.equal(isCorpusPath(tooling), false, tooling);

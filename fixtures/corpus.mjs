@@ -84,6 +84,7 @@ const TOOLING_FILES = new Set([
   'corpus.test.mjs',
   'ledger.mjs',
   'readers.mjs',
+  'readers.test.mjs',
   'verify.mjs',
   'verify.test.mjs',
   'package.json',
