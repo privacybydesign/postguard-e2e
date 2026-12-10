@@ -12,9 +12,9 @@
     "still a `workspace:` link rather than which version the range resolves."
   ],
   "sdk": {
-    "pg-js": { "npm": "@e4a/pg-js", "current": "2.6.0" },
-    "pg-wasm": { "npm": "@e4a/pg-wasm", "current": "0.6.13" },
-    "pg-dotnet": { "nuget": "E4A.PostGuard", "current": "0.6.13" }
+    "pg-js": { "npm": "@e4a/pg-js", "current": "3.0.0" },
+    "pg-wasm": { "npm": "@e4a/pg-wasm", "current": "0.9.0" },
+    "pg-dotnet": { "nuget": "E4A.PostGuard", "current": "0.9.0" }
   },
   "sdkConsumers": [
     {
