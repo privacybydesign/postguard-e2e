@@ -1,0 +1,43 @@
+name: nightly-report
+
+on:
+  schedule:
+    - cron: '30 6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly-report
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+
+      - name: Read the latest scheduled run of each nightly
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          code=0
+          node src/nightly-report.mjs > findings.json || code=$?
+          echo "exit=$code" >> "$GITHUB_OUTPUT"
+
+      - uses: privacybydesign/github-workflows/actions/file-issues@v1
+        with:
+          findings: findings.json
+          label: nightly
+          checker-exit: ${{ steps.check.outputs.exit }}
