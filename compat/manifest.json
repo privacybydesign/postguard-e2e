@@ -13,8 +13,8 @@
   ],
   "sdk": {
     "pg-js": { "npm": "@e4a/pg-js", "current": "3.0.0" },
-    "pg-wasm": { "npm": "@e4a/pg-wasm", "current": "0.9.0" },
-    "pg-dotnet": { "nuget": "E4A.PostGuard", "current": "0.9.0" }
+    "pg-wasm": { "npm": "@e4a/pg-wasm", "current": "0.9.1" },
+    "pg-dotnet": { "nuget": "E4A.PostGuard", "current": "0.9.1" }
   },
   "sdkConsumers": [
     {
